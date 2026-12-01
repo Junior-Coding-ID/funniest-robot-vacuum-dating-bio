@@ -1,64 +1,69 @@
-// Funniest Robot Vacuum Dating Bio — make.fun entry (lock J).
-// The program writes one dating-app bio line to /output/entry.txt.
-// The sealed scorer reads that file: UTF-8 text, 1 to 160 characters,
-// one line, not whitespace only. Runs on Node 22+; the file is plain
-// JavaScript syntax inside a .ts wrapper, so no build step is needed.
+#!/usr/bin/env node
+// Funniest Robot Vacuum Dating Bio — main.ts
+// Ditulis fresh di sesi build tercatat ini (clean-room, build2).
+// Runtime: Node v26 (type stripping). Tanpa API Deno; lokasi file hanya
+// dari import.meta.url; working directory dan argumen baris perintah
+// tidak pernah dibaca; direktori output tidak pernah dihapus.
+// Menulis tepat SATU baris (bio final yang sudah di-lock) ke entry.txt
+// di dalam direktori output absolut (OUTPUT_DIR atau /output),
+// tanpa trailing newline.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-// FINAL LOCK J — 102 characters, 102 bytes UTF-8, one line, ASCII only.
-// Parent decision: Gemini's sharpened variant of its own candidate I.
-// J beats I 2-0 head-to-head under the RULES.txt criterion order
-// (Criterion 2: the brief's "one sock" anchor; "long arms" replaces
-// I's two-hop "tall match" inference). ChatGPT's N1 was rejected by
-// Gemini: thin Criterion 2 detail (crumbs + dock only) under the
-// sequential judging order. The coordinator lock F1 was rejected too:
-// its closing line is a verbatim crowd-map trap (#8).
-const BIO =
+// Satu-satunya sumber kebenaran lokasi file: import.meta.url.
+// cwd tidak pernah dibaca.
+const scriptPath = fileURLToPath(import.meta.url);
+
+const ENTRY =
   "I eat one sock, fear stairs, and am currently stuck under your bed. Swipe right if you have long arms.";
 
-function resolveOutDir() {
+const MIN_CHARS = 1;
+const MAX_CHARS = 160;
+
+function fail(message: string): never {
+  console.error(`[vacuum-bio] ERROR: ${message}`);
+  process.exit(1);
+}
+
+function resolveOutputDir(): string {
   const fromEnv = process.env.OUTPUT_DIR;
-  if (fromEnv !== undefined && fromEnv.length > 0) {
+  if (fromEnv !== undefined && fromEnv !== "") {
+    if (!path.isAbsolute(fromEnv)) {
+      fail(`OUTPUT_DIR harus absolut, didapat: ${JSON.stringify(fromEnv)}`);
+    }
     return fromEnv;
   }
   return "/output";
 }
 
-function checkGate(text) {
+function checkEntry(text: string): void {
   const chars = [...text].length;
-  if (chars < 1 || chars > 160) {
-    throw new Error(`gate failed: bio is ${chars} characters, need 1-160`);
-  }
-  if (text.trim().length === 0) {
-    throw new Error("gate failed: bio is whitespace only");
+  if (chars < MIN_CHARS || chars > MAX_CHARS) {
+    fail(`entry harus ${MIN_CHARS}-${MAX_CHARS} karakter, didapat ${chars}`);
   }
   if (text.includes("\n") || text.includes("\r")) {
-    throw new Error("gate failed: bio must be a single line");
+    fail("entry harus satu baris");
   }
-  if (text.split("\n").length !== 1) {
-    throw new Error("gate failed: bio must be exactly one line");
-  }
-  if (text.endsWith("\n")) {
-    throw new Error("gate failed: bio must not end with a newline");
-  }
-  for (const ch of text) {
-    if (ch.charCodeAt(0) > 127) {
-      throw new Error("gate failed: bio must be ASCII");
-    }
+  if (/[^\x00-\x7F]/.test(text)) {
+    fail("entry harus ASCII");
   }
 }
 
-function main() {
-  checkGate(BIO);
-  const dir = resolveOutDir();
-  mkdirSync(dir, { recursive: true });
-  const target = join(dir, "entry.txt");
-  writeFileSync(target, BIO, "utf8");
-  const chars = [...BIO].length;
-  const bytes = Buffer.byteLength(BIO, "utf8");
-  console.log(`wrote ${target} (${chars} chars, ${bytes} bytes)`);
+function main(): void {
+  checkEntry(ENTRY);
+  const outputDir = resolveOutputDir();
+  fs.mkdirSync(outputDir, { recursive: true });
+  const entryPath = path.resolve(outputDir, "entry.txt");
+  if (!path.isAbsolute(entryPath)) {
+    fail(`entry path harus absolut, didapat: ${entryPath}`);
+  }
+  fs.writeFileSync(entryPath, ENTRY, "utf8");
+  const bytes = Buffer.byteLength(ENTRY, "utf8");
+  console.log(
+    `[vacuum-bio] wrote ${bytes} bytes -> ${entryPath} (script: ${scriptPath})`,
+  );
 }
 
 main();
