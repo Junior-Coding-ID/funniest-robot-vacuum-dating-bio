@@ -12,7 +12,7 @@ One line of robot-vacuum dating comedy: **"I eat one sock, fear stairs, and am c
 node main.ts
 ```
 
-The program writes the bio (102 characters, 102 bytes, one line, no trailing newline) to `/output/entry.txt`.
+The program writes the bio (102 characters, 102 bytes, one line, no trailing newline) to `/output/entry.txt` — or to `$OUTPUT_DIR/entry.txt` when `OUTPUT_DIR` is set to an absolute path.
 
 ---
 
